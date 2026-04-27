@@ -1,0 +1,423 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { 
+  Plus, 
+  Wallet, 
+  ArrowUpRight, 
+  ArrowDownLeft, 
+  Coffee, 
+  Home, 
+  ShoppingBag, 
+  Heart, 
+  Car, 
+  Utensils, 
+  TrendingUp, 
+  PieChart, 
+  Save,
+  X
+} from 'lucide-react';
+
+// External libraries for effects
+const JS_CONFETTI_URL = "https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js";
+
+const App = () => {
+  // --- State Management ---
+  const [balance, setBalance] = useState(5000000);
+  const [income, setIncome] = useState(7000000);
+  const [expense, setExpense] = useState(2000000);
+  const [userName] = useState("Gen-Z Star");
+  const [salaryInput, setSalaryInput] = useState("");
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [transactions, setTransactions] = useState([
+    { id: 1, type: 'expense', category: 'Kopi', amount: 35000, note: 'Daily Dose', icon: <Coffee size={18}/>, date: 'Hari ini' },
+    { id: 2, type: 'income', category: 'Gaji', amount: 7000000, note: 'Alhamdulillah', icon: <Wallet size={18}/>, date: 'Kemarin' },
+  ]);
+
+  const [newTx, setNewTx] = useState({
+    type: 'expense',
+    category: 'Makan & Minum',
+    amount: '',
+    note: ''
+  });
+
+  // --- Dynamic Styling Logic ---
+  const getStatus = () => {
+    const ratio = balance / income;
+    if (ratio > 0.5) return { label: "Aman Poll", color: "text-emerald-400", bg: "from-emerald-500/20", glow: "shadow-emerald-500/50" };
+    if (ratio > 0.2) return { label: "Awas Cuy", color: "text-amber-400", bg: "from-amber-500/20", glow: "shadow-amber-500/50" };
+    return { label: "Kritis Coy!", color: "text-rose-400", bg: "from-rose-500/20", glow: "shadow-rose-500/50" };
+  };
+
+  const status = getStatus();
+
+  // --- Handlers ---
+  const handleSaveBudget = () => {
+    const amount = parseFloat(salaryInput);
+    if (isNaN(amount) || amount <= 0) return;
+
+    setIncome(amount);
+    setBalance(amount);
+    setExpense(0);
+    
+    // Trigger Confetti
+    if (window.confetti) {
+      window.confetti({
+        particleCount: 150,
+        spread: 70,
+        origin: { y: 0.6 },
+        colors: ['#10b981', '#fbbf24', '#f43f5e', '#34d399']
+      });
+    }
+    setSalaryInput("");
+  };
+
+  const handleAddTransaction = () => {
+    const amount = parseFloat(newTx.amount);
+    if (isNaN(amount) || amount <= 0) return;
+
+    const tx = {
+      id: Date.now(),
+      ...newTx,
+      amount,
+      date: 'Baru saja',
+      icon: getIcon(newTx.category)
+    };
+
+    setTransactions([tx, ...transactions]);
+    if (tx.type === 'expense') {
+      setBalance(prev => prev - amount);
+      setExpense(prev => prev + amount);
+    } else {
+      setBalance(prev => prev + amount);
+      setIncome(prev => prev + amount);
+    }
+
+    setIsModalOpen(false);
+    setNewTx({ type: 'expense', category: 'Makan & Minum', amount: '', note: '' });
+  };
+
+  const getIcon = (cat) => {
+    switch(cat) {
+      case 'Makan & Minum': return <Utensils size={18}/>;
+      case 'Kopi & Jajanan': return <Coffee size={18}/>;
+      case 'Tempat Tinggi': return <Home size={18}/>;
+      case 'Belanja & Skincare': return <ShoppingBag size={18}/>;
+      case 'Healing & Hiburan': return <Heart size={18}/>;
+      case 'Transport': return <Car size={18}/>;
+      default: return <Wallet size={18}/>;
+    }
+  };
+
+  // --- Calculations for 50/30/20 ---
+  const budgetDetails = useMemo(() => {
+    const base = parseFloat(salaryInput) || 0;
+    return {
+      needs: {
+        total: base * 0.5,
+        items: [
+          { name: 'Kos/KPR', val: base * 0.3 },
+          { name: 'Listrik & Air', val: base * 0.1 },
+          { name: 'Kuota & Wifi', val: base * 0.1 }
+        ]
+      },
+      wants: {
+        total: base * 0.3,
+        items: [
+          { name: 'Netflix/Spotify', val: base * 0.05 },
+          { name: 'Ngopi/Nongkrong', val: base * 0.25 }
+        ]
+      },
+      future: {
+        total: base * 0.2,
+        items: [
+          { name: 'Dana Darurat', val: base * 0.15 },
+          { name: 'Reksadana', val: base * 0.05 }
+        ]
+      }
+    };
+  }, [salaryInput]);
+
+  useEffect(() => {
+    const script = document.createElement("script");
+    script.src = JS_CONFETTI_URL;
+    script.async = true;
+    document.body.appendChild(script);
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-[#0f172a] text-slate-100 font-sans pb-24 selection:bg-mint-500/30">
+      {/* Background Decor */}
+      <div className="fixed top-0 left-0 w-full h-full overflow-hidden pointer-events-none -z-10">
+        <div className="absolute top-[-10%] right-[-10%] w-[300px] h-[300px] bg-emerald-500/10 blur-[100px] rounded-full"></div>
+        <div className="absolute bottom-[10%] left-[-10%] w-[250px] h-[250px] bg-rose-500/10 blur-[100px] rounded-full"></div>
+      </div>
+
+      {/* Header */}
+      <header className="p-6 pt-10">
+        <h2 className="text-slate-400 text-sm font-medium mb-1">Halo {userName},</h2>
+        <h1 className="text-2xl font-bold">Kondisi Dompetmu Saat Ini</h1>
+      </header>
+
+      {/* Main Balance Card */}
+      <main className="px-6 space-y-6">
+        <div className={`relative p-8 rounded-[2rem] bg-gradient-to-br ${status.bg} to-slate-800/40 border border-white/10 backdrop-blur-xl shadow-2xl transition-all duration-500 ${status.glow} shadow-lg`}>
+          <div className="flex justify-between items-start mb-4">
+            <span className="text-white/60 text-sm uppercase tracking-wider font-semibold">Sisa Uang Bulan Ini</span>
+            <span className={`px-3 py-1 rounded-full text-xs font-bold border border-white/10 ${status.color} bg-black/20`}>
+              {status.label}
+            </span>
+          </div>
+          <div className="text-4xl font-black mb-6 tracking-tight">
+            Rp {balance.toLocaleString('id-ID')}
+          </div>
+          
+          <div className="grid grid-cols-2 gap-4">
+            <div className="bg-white/5 p-4 rounded-2xl border border-white/5">
+              <div className="flex items-center gap-2 text-emerald-400 text-xs mb-1 font-bold">
+                <ArrowUpRight size={14}/> Pemasukan
+              </div>
+              <div className="text-lg font-bold">Rp {income.toLocaleString('id-ID')}</div>
+            </div>
+            <div className="bg-white/5 p-4 rounded-2xl border border-white/5">
+              <div className="flex items-center gap-2 text-rose-400 text-xs mb-1 font-bold">
+                <ArrowDownLeft size={14}/> Pengeluaran
+              </div>
+              <div className="text-lg font-bold">Rp {expense.toLocaleString('id-ID')}</div>
+            </div>
+          </div>
+        </div>
+
+        {/* 50/30/20 Calculator Section */}
+        <section className="bg-slate-800/40 border border-white/10 backdrop-blur-md p-6 rounded-[2rem]">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="p-2 bg-amber-500/20 rounded-xl text-amber-400">
+              <TrendingUp size={20}/>
+            </div>
+            <h3 className="text-lg font-bold text-amber-100">Gajian Tiba!</h3>
+          </div>
+          
+          <div className="space-y-4">
+            <div>
+              <label className="text-xs text-slate-400 mb-2 block ml-1">Berapa gaji/pendapatanmu bulan ini?</label>
+              <div className="relative">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 font-bold">Rp</span>
+                <input 
+                  type="number"
+                  value={salaryInput}
+                  onChange={(e) => setSalaryInput(e.target.value)}
+                  placeholder="Masukkan nominal..."
+                  className="w-full bg-slate-900/50 border border-white/10 rounded-2xl py-4 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-amber-500/50 transition-all text-lg font-semibold"
+                />
+              </div>
+            </div>
+
+            {salaryInput && (
+              <div className="mt-6 space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                {/* 50% Needs */}
+                <div className="space-y-2">
+                  <div className="flex justify-between text-xs font-bold text-slate-400 uppercase tracking-tighter">
+                    <span>50% Kebutuhan (Living)</span>
+                    <span className="text-emerald-400">Rp {budgetDetails.needs.total.toLocaleString('id-ID')}</span>
+                  </div>
+                  <div className="space-y-1">
+                    {budgetDetails.needs.items.map(item => (
+                      <div key={item.name} className="flex justify-between text-sm bg-white/5 p-3 rounded-xl">
+                        <span className="text-slate-300">{item.name}</span>
+                        <span className="font-semibold">Rp {item.val.toLocaleString('id-ID')}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 30% Wants */}
+                <div className="space-y-2">
+                  <div className="flex justify-between text-xs font-bold text-slate-400 uppercase tracking-tighter">
+                    <span>30% Keinginan (Playing)</span>
+                    <span className="text-purple-400">Rp {budgetDetails.wants.total.toLocaleString('id-ID')}</span>
+                  </div>
+                  <div className="space-y-1">
+                    {budgetDetails.wants.items.map(item => (
+                      <div key={item.name} className="flex justify-between text-sm bg-white/5 p-3 rounded-xl">
+                        <span className="text-slate-300">{item.name}</span>
+                        <span className="font-semibold">Rp {item.val.toLocaleString('id-ID')}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 20% Saving */}
+                <div className="space-y-2">
+                  <div className="flex justify-between text-xs font-bold text-slate-400 uppercase tracking-tighter">
+                    <span>20% Masa Depan (Saving)</span>
+                    <span className="text-amber-400">Rp {budgetDetails.future.total.toLocaleString('id-ID')}</span>
+                  </div>
+                  <div className="space-y-1">
+                    {budgetDetails.future.items.map(item => (
+                      <div key={item.name} className="flex justify-between text-sm bg-white/5 p-3 rounded-xl">
+                        <span className="text-slate-300">{item.name}</span>
+                        <span className="font-semibold">Rp {item.val.toLocaleString('id-ID')}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <button 
+                  onClick={handleSaveBudget}
+                  className="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-bold py-4 rounded-2xl shadow-lg shadow-emerald-500/20 transition-all flex items-center justify-center gap-2 active:scale-95"
+                >
+                  <Save size={20}/> Simpan sebagai Anggaran
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Transaction History */}
+        <section className="space-y-4">
+          <div className="flex justify-between items-center px-2">
+            <h3 className="font-bold text-lg">Histori Cuan & Jajan</h3>
+            <button className="text-emerald-400 text-sm font-semibold">Lihat Semua</button>
+          </div>
+          
+          <div className="space-y-3">
+            {transactions.map(tx => (
+              <div key={tx.id} className="group p-4 rounded-2xl bg-slate-800/30 border border-white/5 hover:border-white/20 transition-all animate-in fade-in slide-in-from-right-4">
+                <div className="flex items-center gap-4">
+                  <div className={`p-3 rounded-xl ${tx.type === 'income' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}`}>
+                    {tx.icon}
+                  </div>
+                  <div className="flex-1">
+                    <div className="font-bold text-slate-100">{tx.category}</div>
+                    <div className="text-xs text-slate-500">{tx.note} • {tx.date}</div>
+                  </div>
+                  <div className={`font-bold text-lg ${tx.type === 'income' ? 'text-emerald-400' : 'text-slate-100'}`}>
+                    {tx.type === 'income' ? '+' : '-'} Rp {tx.amount.toLocaleString('id-ID')}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      </main>
+
+      {/* Floating Action Button */}
+      <button 
+        onClick={() => setIsModalOpen(true)}
+        className="fixed bottom-8 left-1/2 -translate-x-1/2 w-16 h-16 bg-emerald-500 rounded-full shadow-2xl shadow-emerald-500/40 flex items-center justify-center text-slate-900 transition-transform hover:scale-110 active:scale-90 z-40"
+      >
+        <Plus size={32} strokeWidth={3}/>
+      </button>
+
+      {/* Input Transaction Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center p-0 sm:p-4">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setIsModalOpen(false)}></div>
+          <div className="relative w-full max-w-md bg-[#1e293b] rounded-t-[2.5rem] sm:rounded-[2.5rem] p-8 border-t border-x sm:border border-white/10 animate-in slide-in-from-bottom duration-300">
+            <div className="w-12 h-1.5 bg-slate-700 rounded-full mx-auto mb-6 sm:hidden"></div>
+            
+            <div className="flex justify-between items-center mb-8">
+              <h3 className="text-2xl font-bold">Catat Transaksi</h3>
+              <button onClick={() => setIsModalOpen(false)} className="p-2 bg-slate-800 rounded-full text-slate-400">
+                <X size={20}/>
+              </button>
+            </div>
+
+            <div className="space-y-6">
+              {/* Type Toggle */}
+              <div className="flex bg-slate-900/50 p-1 rounded-2xl border border-white/5">
+                <button 
+                  onClick={() => setNewTx({...newTx, type: 'expense'})}
+                  className={`flex-1 py-3 rounded-xl font-bold transition-all ${newTx.type === 'expense' ? 'bg-rose-500 text-white shadow-lg' : 'text-slate-500'}`}
+                >
+                  Pengeluaran
+                </button>
+                <button 
+                  onClick={() => setNewTx({...newTx, type: 'income'})}
+                  className={`flex-1 py-3 rounded-xl font-bold transition-all ${newTx.type === 'income' ? 'bg-emerald-500 text-white shadow-lg' : 'text-slate-500'}`}
+                >
+                  Pemasukan
+                </button>
+              </div>
+
+              {/* Nominal Input */}
+              <div>
+                <label className="text-xs text-slate-400 mb-2 block font-semibold ml-1">NOMINAL</label>
+                <input 
+                  type="number"
+                  value={newTx.amount}
+                  onChange={(e) => setNewTx({...newTx, amount: e.target.value})}
+                  className="w-full bg-slate-900 border border-white/10 rounded-2xl py-4 px-4 text-2xl font-bold focus:ring-2 focus:ring-emerald-500 outline-none"
+                  placeholder="0"
+                />
+              </div>
+
+              {/* Category Grid */}
+              <div>
+                <label className="text-xs text-slate-400 mb-2 block font-semibold ml-1">KATEGORI</label>
+                <div className="grid grid-cols-3 gap-3">
+                  {['Makan & Minum', 'Kopi & Jajanan', 'Tempat Tinggi', 'Belanja & Skincare', 'Healing & Hiburan', 'Transport'].map(cat => (
+                    <button 
+                      key={cat}
+                      onClick={() => setNewTx({...newTx, category: cat})}
+                      className={`p-3 rounded-2xl border transition-all text-center flex flex-col items-center gap-2 ${newTx.category === cat ? 'bg-emerald-500/20 border-emerald-500 text-emerald-400' : 'bg-slate-900/50 border-white/5 text-slate-400'}`}
+                    >
+                      <span className="text-xl">{
+                        cat === 'Makan & Minum' ? '🍔' :
+                        cat === 'Kopi & Jajanan' ? '☕' :
+                        cat === 'Tempat Tinggi' ? '🏠' :
+                        cat === 'Belanja & Skincare' ? '🛒' :
+                        cat === 'Healing & Hiburan' ? '💆' : '🚗'
+                      }</span>
+                      <span className="text-[10px] leading-tight font-bold uppercase">{cat.split(' ')[0]}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Note */}
+              <div>
+                <label className="text-xs text-slate-400 mb-2 block font-semibold ml-1">CATATAN</label>
+                <input 
+                  type="text"
+                  value={newTx.note}
+                  onChange={(e) => setNewTx({...newTx, note: e.target.value})}
+                  className="w-full bg-slate-900 border border-white/10 rounded-2xl py-4 px-4 focus:ring-2 focus:ring-emerald-500 outline-none"
+                  placeholder="Patungan kado teman..."
+                />
+              </div>
+
+              <button 
+                onClick={handleAddTransaction}
+                className="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-bold py-5 rounded-[1.5rem] shadow-xl shadow-emerald-500/20 active:scale-95 transition-all text-lg"
+              >
+                Simpan Transaksi
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Bottom Nav Mockup */}
+      <nav className="fixed bottom-0 w-full bg-slate-900/80 backdrop-blur-xl border-t border-white/5 px-8 py-4 flex justify-between items-center z-30">
+        <div className="flex flex-col items-center text-emerald-400">
+          <Wallet size={20}/>
+          <span className="text-[10px] font-bold mt-1">Dompet</span>
+        </div>
+        <div className="flex flex-col items-center text-slate-500">
+          <PieChart size={20}/>
+          <span className="text-[10px] font-bold mt-1">Analitik</span>
+        </div>
+        <div className="w-12"></div> {/* Space for FAB */}
+        <div className="flex flex-col items-center text-slate-500">
+          <TrendingUp size={20}/>
+          <span className="text-[10px] font-bold mt-1">Target</span>
+        </div>
+        <div className="flex flex-col items-center text-slate-500">
+          <ShoppingBag size={20}/>
+          <span className="text-[10px] font-bold mt-1">Promo</span>
+        </div>
+      </nav>
+    </div>
+  );
+};
+
+export default App;
